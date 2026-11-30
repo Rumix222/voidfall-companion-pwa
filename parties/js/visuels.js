@@ -68,7 +68,11 @@
   function couverture(jeu, classe) {
     classe = 'couverture ' + (classe || '');
     if (jeu.image) {
-      return '<span class="' + classe + '"><img src="' + esc(jeu.image) + '" alt="" loading="lazy"></span>';
+      // Boîte affichée en entier (format portrait, carré ou paysage), sur un fond
+      // flou tiré de la même image pour remplir le cadre sans la rogner.
+      var src = esc(jeu.image);
+      return '<span class="' + classe + ' photo"><img class="flou" src="' + src + '" alt="" aria-hidden="true">'
+        + '<img class="net" src="' + src + '" alt=""></span>';
     }
     var gid = 'g-' + jeu.id;
     return '<span class="' + classe + '" aria-hidden="true"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice">'

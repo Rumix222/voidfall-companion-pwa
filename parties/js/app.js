@@ -55,7 +55,8 @@
 
   /** Grande bannière illustrée en tête d'écran. */
   function banniere(jeu, sousTitre) {
-    return '<header class="banniere" style="--teinte:' + jeu.couleur + '">' + couverture(jeu, 'fond')
+    return '<header class="banniere' + (jeu.image ? ' avec-photo' : '') + '" style="--teinte:' + jeu.couleur + '">' + couverture(jeu, 'fond')
+      + (jeu.image ? '<img class="banniere-boite" src="' + esc(jeu.image) + '" alt="">' : '')
       + '<div class="banniere-texte"><h2>' + esc(jeu.nom) + '</h2>'
       + (sousTitre ? '<p>' + esc(sousTitre) + '</p>' : '') + '</div></header>';
   }

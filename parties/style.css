@@ -61,9 +61,17 @@ code { font-size: .9em; color: var(--texte); }
 .couverture { display: block; overflow: hidden; background: var(--teinte, #333); }
 .couverture svg, .couverture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .couverture.mini { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 12px; }
-.couverture.tuile { height: 84px; }
+.couverture.tuile { aspect-ratio: 1 / 1; }
 .couverture.bandeau { flex: 0 0 112px; width: 112px; }
 .couverture.fond { position: absolute; inset: 0; }
+/* Photo de boîte : image entière (contain) sur un fond flou de la même image */
+.couverture.photo { position: relative; background: #0d0f1a; }
+.couverture.photo img.flou { position: absolute; inset: 0; object-fit: cover; transform: scale(1.25); filter: blur(14px) saturate(1.3) brightness(.65); }
+.couverture.photo img.net { position: relative; object-fit: contain; padding: 8px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55)); }
+.couverture.mini.photo img.net { padding: 4px; }
+.couverture.bandeau.photo img.net { padding: 7px; }
+.couverture.fond.photo { position: absolute; }
+.couverture.fond.photo img.net { display: none; }
 
 .banniere {
   position: relative; overflow: hidden; border-radius: 18px; min-height: 132px; margin: 0 0 16px;
@@ -73,6 +81,14 @@ code { font-size: .9em; color: var(--texte); }
 .banniere-texte { position: relative; z-index: 1; padding: 14px 16px; }
 .banniere h2 { font-family: var(--serif); font-weight: 400; font-size: 1.55rem; margin: 0; line-height: 1.15; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 .banniere p { margin: 4px 0 0; color: #d6daea; font-size: .9rem; }
+/* Bannière avec photo : la boîte entière à gauche, le titre à côté */
+.banniere.avec-photo { min-height: 168px; align-items: center; }
+.banniere-boite {
+  position: relative; z-index: 1; flex: none; height: 128px; max-width: 36%; object-fit: contain;
+  margin: 14px 0 14px 14px; border-radius: 6px; box-shadow: 0 8px 20px rgba(0, 0, 0, .55);
+}
+.banniere.avec-photo .banniere-texte { align-self: flex-end; min-width: 0; }
+.banniere.avec-photo h2 { font-size: 1.3rem; overflow-wrap: break-word; }
 
 /* ---------- boutons ---------- */
 .bouton {

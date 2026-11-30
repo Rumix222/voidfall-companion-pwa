@@ -189,6 +189,7 @@
   var JEUX = [
     {
       id: 'spirit-island',
+      image: 'images/spirit-island.webp',
       nom: 'Spirit Island',
       couleur: '#3f7a4a',
       extensions: [
@@ -289,6 +290,7 @@
 
     {
       id: 'dune-imperium-insurrection',
+      image: 'images/dune-imperium-insurrection.webp',
       nom: 'Dune Imperium : Insurrection',
       couleur: '#b9792f',
       extensions: [{ id: 'lignee', nom: 'Lignée' }],
@@ -312,6 +314,7 @@
 
     {
       id: 'voidfall',
+      image: 'images/voidfall.webp',
       nom: 'Voidfall',
       couleur: '#4b5bb0',
       extensions: [],
@@ -355,6 +358,7 @@
 
     {
       id: 'ark-nova',
+      image: 'images/ark-nova.webp',
       nom: 'Ark Nova',
       couleur: '#2f8a7e',
       extensions: [],
@@ -373,6 +377,7 @@
 
     {
       id: 'under-falling-skies',
+      image: 'images/under-falling-skies.webp',
       nom: 'Under Falling Skies',
       couleur: '#7d4f9e',
       extensions: [],
@@ -412,6 +417,7 @@
 
     {
       id: 'sda-destin-communaute',
+      image: 'images/sda-destin-communaute.webp',
       nom: 'Le Seigneur des Anneaux : Le Destin de la Communauté',
       couleur: '#8a6a2c',
       extensions: [],
@@ -492,6 +498,7 @@
 
     {
       id: 'ravel',
+      image: 'images/ravel.webp',
       nom: 'R.A.V.E.L.',
       couleur: '#a8483f',
       extensions: [],
@@ -540,6 +547,7 @@
 
     {
       id: 'warps-edge',
+      image: 'images/warps-edge.webp',
       nom: 'Warp\'s Edge',
       couleur: '#2b7fa8',
       extensions: [

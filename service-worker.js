@@ -12,7 +12,7 @@
  * depuis le réseau quand on est en ligne.
  * Ne supprime QUE ses propres caches (préfixe "jds-").
  */
-var CACHE_NOM = 'jds-portail-5';
+var CACHE_NOM = 'jds-portail-6';
 
 var FICHIERS = [
   './',
@@ -40,6 +40,14 @@ var FICHIERS = [
   './parties/js/feuille.js',
   './parties/images/anachrony.webp',
   './parties/images/7e-continent.webp',
+  './parties/images/ravel.webp',
+  './parties/images/ark-nova.webp',
+  './parties/images/sda-destin-communaute.webp',
+  './parties/images/dune-imperium-insurrection.webp',
+  './parties/images/spirit-island.webp',
+  './parties/images/under-falling-skies.webp',
+  './parties/images/voidfall.webp',
+  './parties/images/warps-edge.webp',
   './parties/data/turing-machine-problemes.js',
   './parties/js/stockage.js',
   './parties/js/app.js'
