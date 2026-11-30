@@ -4,7 +4,7 @@
  * Remplace l'ancien service worker de Voidfall, qui était à cette même
  * adresse : le navigateur détecte le changement et installe celui-ci.
  *
- * Périmètre : le portail et JDS Origami. Voidfall garde son propre service
+ * Périmètre : le portail, JDS Origami et JDS Parties. Voidfall garde son propre service
  * worker dans /voidfall/ (plus spécifique, il reste prioritaire chez lui).
  *
  * Stratégie : réseau d'abord, cache en secours (hors ligne). Pas de version
@@ -12,7 +12,7 @@
  * depuis le réseau quand on est en ligne.
  * Ne supprime QUE ses propres caches (préfixe "jds-").
  */
-var CACHE_NOM = 'jds-portail-1';
+var CACHE_NOM = 'jds-portail-2';
 
 var FICHIERS = [
   './',
@@ -28,7 +28,13 @@ var FICHIERS = [
   './origami/webapp/js/geometry-modamasu.js',
   './origami/webapp/js/geometry-pochette-v.js',
   './origami/webapp/js/print.js',
-  './origami/webapp/js/svg-render.js'
+  './origami/webapp/js/svg-render.js',
+  './parties/',
+  './parties/index.html',
+  './parties/style.css',
+  './parties/js/jeux.js',
+  './parties/js/stockage.js',
+  './parties/js/app.js'
 ];
 
 self.addEventListener('install', function (evenement) {

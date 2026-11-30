@@ -52,6 +52,12 @@
     background: linear-gradient(225deg, var(--fond) 50%, #d9d3c0 50%);
     border-bottom-left-radius: 14px;
   }
+  .parties { background: #1b2a24; color: var(--texte); border: 1px solid #2f4a3e; }
+  .parties span { color: #9fb5aa; }
+  .parties .des { position: absolute; top: 18px; left: 20px; display: flex; gap: 6px; }
+  .parties .des i { width: 22px; height: 22px; border-radius: 5px; background: #5cc28a; opacity: .85; }
+  .parties .des i:nth-child(2) { background: #8fa2ff; transform: rotate(12deg); }
+  .parties .des i:nth-child(3) { background: #e0a85c; transform: rotate(-8deg); }
 </style>
 </head>
 <body>
@@ -68,6 +74,11 @@
   <a class="appli origami" href="origami/webapp/">
     <h2>JDS Origami</h2>
     <span>Patrons à imprimer pour boîtes en origami.</span>
+  </a>
+  <a class="appli parties" href="parties/">
+    <div class="des" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>JDS Parties</h2>
+    <span>L'historique et les statistiques de mes parties solo.</span>
   </a>
 </main>
 <script>

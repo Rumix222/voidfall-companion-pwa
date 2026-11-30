@@ -1,0 +1,175 @@
+/* JDS Parties — même univers sombre que le portail JDS */
+:root {
+  --fond: #0d0f1a;
+  --surface: #161a2e;
+  --surface-2: #1e2340;
+  --bord: #2b3050;
+  --texte: #e8e9f0;
+  --discret: #8e93ab;
+  --accent: #8fa2ff;
+  --ok: #5cc28a;
+  --ko: #e0796f;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fond); color: var(--texte); }
+body {
+  font-family: var(--sans); font-size: 16px; line-height: 1.4;
+  padding: calc(env(safe-area-inset-top, 0px) + 28px) 16px calc(env(safe-area-inset-bottom, 0px) + 96px);
+  max-width: 820px; margin: 0 auto;
+}
+a { color: var(--accent); }
+code { font-size: .9em; color: var(--texte); }
+.discret { color: var(--discret); font-size: .92rem; }
+
+.retour-portail {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 4px); left: 6px; z-index: 50;
+  padding: 2px 8px; border-radius: 10px; background: rgba(13, 15, 26, .75);
+  color: #9aa0b8; font: 12px system-ui; text-decoration: none;
+}
+
+/* ---------- en-tête ---------- */
+.entete h1 { font-family: var(--serif); font-weight: 400; font-size: 2rem; margin: 0 0 12px; }
+.onglets { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--bord); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+.onglets a {
+  flex: 1; text-align: center; padding: 9px 6px; border-radius: 9px;
+  color: var(--discret); text-decoration: none; font-size: .95rem;
+}
+.onglets a.actif { background: var(--surface-2); color: var(--texte); }
+
+.titre-vue {
+  font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin: 0 0 14px;
+  padding-left: 12px; border-left: 4px solid var(--teinte, var(--accent));
+}
+
+/* ---------- boutons ---------- */
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent;
+  background: var(--accent); color: #10132a; font: 600 .95rem var(--sans);
+  text-decoration: none; cursor: pointer;
+}
+.bouton.secondaire { background: transparent; color: var(--texte); border-color: var(--bord); }
+.bouton.danger { background: transparent; color: var(--ko); border-color: #5a2f33; margin-right: auto; }
+.bouton:focus-visible, .onglets a:focus-visible, .carte-partie:focus-visible, .carte-jeu:focus-visible, .tuile-jeu:focus-visible {
+  outline: 2px solid #fff; outline-offset: 2px;
+}
+.lien { background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+
+.bouton-ajout {
+  position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 40;
+  width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: #10132a;
+  font-size: 2rem; line-height: 58px; text-align: center; text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+}
+body.sans-ajout .bouton-ajout { display: none; }
+
+/* ---------- historique ---------- */
+.barre-outils { margin-bottom: 14px; }
+.vide { text-align: center; padding: 40px 10px; }
+.liste-parties, .liste-jeux, .liste-simple { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.carte-partie, .carte-jeu {
+  display: block; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: var(--texte);
+  background: var(--surface); border: 1px solid var(--bord); border-left: 5px solid var(--teinte);
+}
+.cp-haut, .cp-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.cp-bas { color: var(--discret); font-size: .9rem; margin-top: 4px; }
+.cp-score { color: var(--texte); font-weight: 600; }
+.cp-score small { color: var(--discret); font-weight: 400; }
+.cp-config { color: var(--discret); font-size: .85rem; margin-top: 2px; }
+.badge { font-size: .8rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.badge-ok { color: var(--ok); background: rgba(92, 194, 138, .12); }
+.badge-ko { color: var(--ko); background: rgba(224, 121, 111, .12); }
+.badge-neutre { color: var(--discret); background: rgba(142, 147, 171, .14); }
+.txt-ok { color: var(--ok); }
+.txt-ko { color: var(--ko); }
+
+/* ---------- ludothèque ---------- */
+.carte-jeu strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 1.15rem; }
+.carte-jeu small { display: block; color: var(--discret); }
+.cj-stats { display: block; color: var(--discret); font-size: .88rem; margin-top: 6px; }
+.grille-jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.tuile-jeu {
+  display: flex; align-items: flex-end; min-height: 84px; padding: 12px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--bord); border-top: 5px solid var(--teinte);
+  color: var(--texte); text-decoration: none; font-family: var(--serif); font-size: 1.05rem;
+}
+
+/* ---------- formulaire ---------- */
+.formulaire fieldset { border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px 14px; margin: 0 0 14px; background: var(--surface); }
+.formulaire legend { padding: 0 6px; color: var(--discret); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+.rangee, .champs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.formulaire label, .champ-multi > span { display: flex; flex-direction: column; gap: 5px; font-size: .92rem; }
+.formulaire label.large { grid-column: 1 / -1; }
+.formulaire input:not([type=checkbox]):not([type=radio]), .formulaire select, .formulaire textarea, .barre-outils select {
+  width: 100%; min-height: 42px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: inherit; font-size: 16px;
+}
+.formulaire textarea { resize: vertical; }
+.aide { color: var(--discret); font-size: .8rem; }
+.cases { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.formulaire label.case { flex-direction: row; align-items: center; gap: 8px; min-height: 32px; }
+.formulaire label.case-seule { flex-wrap: wrap; align-self: end; }
+.formulaire label.case-seule .aide { flex-basis: 100%; }
+.case input { width: 20px; height: 20px; accent-color: var(--accent); }
+.champ-multi { grid-column: 1 / -1; }
+
+.choix-resultat { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pastille input { position: absolute; opacity: 0; pointer-events: none; }
+.pastille span {
+  display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--bord);
+  color: var(--discret); cursor: pointer;
+}
+.pastille-ok input:checked + span { color: #0d0f1a; background: var(--ok); border-color: var(--ok); }
+.pastille-ko input:checked + span { color: #0d0f1a; background: var(--ko); border-color: var(--ko); }
+.pastille input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.champ-score { max-width: 260px; }
+.champ-score small:not(.aide) { color: var(--discret); }
+
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.actions.gauche { justify-content: flex-start; }
+
+/* ---------- statistiques ---------- */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.tuile { background: var(--surface); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; }
+.tuile-val { display: block; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tuile-lib { display: block; color: var(--discret); font-size: .85rem; }
+
+.bloc { margin: 0 0 22px; }
+.bloc h3 { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; margin: 0 0 10px; }
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th { text-align: left; color: var(--discret); font-weight: 400; font-size: .8rem; padding: 6px 8px; border-bottom: 1px solid var(--bord); }
+.tableau td { padding: 8px; border-bottom: 1px solid rgba(43, 48, 80, .5); }
+.tableau .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tableau a { color: var(--texte); }
+.taux { white-space: nowrap; }
+.taux > span:last-child { display: inline-block; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.barre { display: inline-block; vertical-align: middle; width: 64px; height: 6px; border-radius: 3px; background: var(--surface-2); margin-right: 6px; overflow: hidden; }
+.barre > span { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+
+.histo { display: flex; align-items: stretch; gap: 4px; height: 150px; padding-top: 4px; }
+.histo-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; }
+.histo-col:hover .histo-barre { background: #b3c0ff; }
+.histo-val { font-size: .75rem; color: var(--discret); font-variant-numeric: tabular-nums; }
+.histo-barre { width: 70%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.histo-lib { font-size: .7rem; color: var(--discret); border-top: 1px solid var(--bord); width: 100%; text-align: center; padding-top: 3px; }
+
+.liste-simple { gap: 0; }
+.liste-simple a {
+  display: grid; grid-template-columns: 7.5em 1fr auto; gap: 10px; padding: 9px 4px;
+  border-bottom: 1px solid rgba(43, 48, 80, .5); color: var(--texte); text-decoration: none; font-size: .9rem;
+}
+.liste-simple a span:nth-child(2) { color: var(--discret); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); transform: translate(-50%, 20px);
+  background: var(--surface-2); border: 1px solid var(--bord); color: var(--texte);
+  padding: 10px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: .2s; z-index: 60;
+}
+#toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 520px) {
+  .tableau th:nth-child(n+4), .tableau td:nth-child(n+4) { display: none; }
+  .liste-simple a { grid-template-columns: 6.5em 1fr auto; }
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JDS Parties</title>
+<meta name="theme-color" content="#0d0f1a">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="retour-portail" href="../">⌂ JDS</a>
+<header class="entete">
+  <h1>Parties</h1>
+  <nav class="onglets" aria-label="Sections">
+    <a href="#parties" data-onglet="parties">Historique</a>
+    <a href="#jeux" data-onglet="jeux">Ludothèque</a>
+    <a href="#stats" data-onglet="stats">Statistiques</a>
+  </nav>
+</header>
+<main id="vue"></main>
+<a class="bouton-ajout" href="#nouvelle" aria-label="Nouvelle partie">+</a>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/jeux.js"></script>
+<script src="js/stockage.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('../service-worker.js').catch(function () {});
+  }
+</script>
+</body>
+</html>
