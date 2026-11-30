@@ -10,6 +10,9 @@
  *   id           identifiant stable (ne JAMAIS le changer une fois des parties saisies)
  *   nom          nom affiché
  *   couleur      teinte de la vignette
+ *   image        (facultatif) photo de la boîte, ex. 'images/<id du jeu>.webp' — fichier
+ *                dans parties/images/, à ajouter aussi à la liste du service-worker.js.
+ *                Sans image, une illustration SVG est dessinée (js/visuels.js).
  *   extensions   [{ id, nom }] — extensions possédées, cochables par partie
  *   resultats    issues possibles (défaut : Victoire / Défaite). Le 1er = victoire.
  *   enCours      issues qui ne sont pas une fin de partie (ex. 'Sauvegardée') :
@@ -442,6 +445,7 @@
 
     {
       id: '7e-continent',
+      image: 'images/7e-continent.webp',
       nom: 'The 7th Continent',
       couleur: '#4d7f2b',
       extensions: [],
@@ -555,6 +559,7 @@
 
     {
       id: 'anachrony',
+      image: 'images/anachrony.webp',
       nom: 'Anachrony',
       couleur: '#7a7f8e',
       extensions: [{ id: 'fracture-du-temps', nom: 'Fracture of Time' }],
