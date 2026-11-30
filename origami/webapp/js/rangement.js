@@ -142,15 +142,25 @@
       const btn = e.origami === 'modamasu'
         ? el('button', { type: 'button', class: 'rg-mini-btn', text: 'Ouvrir le gabarit', onclick: () => global.OrigamiApp.ouvrirModamasu(e.dims.l, e.dims.w, e.dims.h, !!e.couvercle) })
         : null;
+      // Souris : survol. Doigt : un appui sur la ligne allume/éteint la mise en évidence.
+      const souris = () => matchMedia('(hover: hover)').matches;
       const tr = el('tr', {
-        onmouseenter: () => { state.survol = e.contenu; rendreVues(); },
-        onmouseleave: () => { state.survol = null; rendreVues(); },
+        class: state.survol === e.contenu ? 'rg-actif' : '',
+        onmouseenter: () => { if (!souris()) return; state.survol = e.contenu; rendreVues(); },
+        onmouseleave: () => { if (!souris()) return; state.survol = null; rendreVues(); },
+        onclick: (ev) => {
+          if (souris() || ev.target.closest('button')) return;
+          state.survol = state.survol === e.contenu ? null : e.contenu;
+          table.querySelectorAll('tr').forEach((r) => r.classList.remove('rg-actif'));
+          if (state.survol) tr.classList.add('rg-actif');
+          rendreVues();
+        },
       }, [
-        el('td', { text: `${quantite} x` }),
+        el('td', { 'data-label': 'Quantité', text: `${quantite} x` }),
         el('td', null, [el('span', { class: 'rg-pastille', style: `background:${couleurDe(jeu, e)}` }), document.createTextNode(e.contenu)]),
-        el('td', { text: gabarit }),
-        el('td', { text: fmtDims(e.dims) }),
-        el('td', { text: papier }),
+        el('td', { 'data-label': 'Gabarit', text: gabarit }),
+        el('td', { 'data-label': 'Dimensions', text: fmtDims(e.dims) }),
+        el('td', { 'data-label': 'Papier', text: papier }),
         el('td', null, [btn]),
       ]);
       table.appendChild(tr);
@@ -179,11 +189,17 @@
       const g = sv('g', {});
       const actif = state.survol === e.contenu;
       g.appendChild(sv('rect', { x: e.pos.x, y: e.pos.y, width: e.dims.l, height: e.dims.w, fill: couleurDe(jeu, e), 'fill-opacity': actif ? 1 : 0.8, stroke: actif ? '#111' : '#3a3220', 'stroke-width': actif ? 2 : 0.8 }));
-      const taille = Math.max(6, Math.min(11, e.dims.w / 4, e.dims.l / 7));
-      const t = sv('text', { x: e.pos.x + e.dims.l / 2, y: e.pos.y + e.dims.w / 2 - taille * 0.2, 'font-size': taille, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 600 });
+      // Texte pivoté dans les éléments plus hauts que larges : on peut écrire plus gros
+      // (lisible sur téléphone, où le plan fait ~350 px de large).
+      const vertical = e.dims.w > e.dims.l * 1.2;
+      const long = vertical ? e.dims.w : e.dims.l, court = vertical ? e.dims.l : e.dims.w;
+      const taille = Math.max(6, Math.min(14, court / 3.6, long / 6.5));
+      const cx = e.pos.x + e.dims.l / 2, cy = e.pos.y + e.dims.w / 2;
+      const rot = vertical ? `rotate(-90 ${cx} ${cy})` : '';
+      const t = sv('text', { x: cx, y: cy - taille * 0.2, 'font-size': taille, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 600, transform: rot });
       t.textContent = e.nom;
       g.appendChild(t);
-      const t2 = sv('text', { x: e.pos.x + e.dims.l / 2, y: e.pos.y + e.dims.w / 2 + taille * 0.95, 'font-size': taille * 0.75, 'text-anchor': 'middle', fill: '#fff' });
+      const t2 = sv('text', { x: cx, y: cy + taille * 0.95, 'font-size': taille * 0.75, 'text-anchor': 'middle', fill: '#fff', transform: rot });
       t2.textContent = `${fmt(e.dims.l)}x${fmt(e.dims.w)}x${fmt(e.dims.h)}`;
       g.appendChild(t2);
       const titre = sv('title', {});
@@ -323,7 +339,10 @@
     const svg = sv('svg', { class: 'rg-3d' });
     const bloc = el('div', { class: 'preview-block' }, [
       el('h2', { text: 'Vue 3D du rangement' }),
-      el('p', { class: 'hint', text: 'Faites glisser pour tourner la vue.' }),
+      el('p', { class: 'hint' }, [
+        el('span', { class: 'rg-3d-aide-souris', text: 'Faites glisser pour tourner la vue.' }),
+        el('span', { class: 'rg-3d-aide-tactile', text: "Glissez horizontalement pour tourner ; Dessus / Face / 3/4 pour l'inclinaison." }),
+      ]),
     ]);
     const wrap = el('div', { class: 'rg-3d-wrap' });
     wrap.appendChild(svg);

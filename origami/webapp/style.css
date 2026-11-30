@@ -125,8 +125,8 @@ input[type="number"] {
   cursor: pointer;
 }
 .print-buttons button:hover { background: #24578f; }
-.btn-combined { background: #1a8a3d; }
-.btn-combined:hover { background: #146b2f; }
+.print-buttons .btn-combined { background: #1a8a3d; }
+.print-buttons .btn-combined:hover { background: #146b2f; }
 
 .panel-preview { display: flex; flex-direction: column; gap: 1.5rem; }
 .preview-block {
@@ -200,7 +200,91 @@ input[type="number"] {
 .rg-3d-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-top: 0.6rem; font-size: 0.85rem; }
 .rg-inline { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; }
 .rg-inline input[type="range"] { width: 120px; }
-@media (max-width: 800px) {
-  #rangement-view.app-main { grid-template-columns: 1fr; }
+.rg-3d-aide-tactile { display: none; }
+
+/* --- Téléphone (iPhone 16e : 390 x 844 en portrait) --- */
+@media (max-width: 760px) {
+  body {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* En-tête : place pour le lien "⌂ JDS" et l'encoche, onglets sur une ligne défilante */
+  .app-header {
+    position: sticky; top: 0; z-index: 50;
+    padding: calc(env(safe-area-inset-top, 0px) + 1.9rem) 0 0.6rem;
+  }
+  .app-header h1 { font-size: 1.05rem; margin: 0 0 0.5rem; padding: 0 0.9rem; }
+  .box-type-nav {
+    flex-wrap: nowrap; overflow-x: auto; padding: 0 0.9rem;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .box-type-nav::-webkit-scrollbar { display: none; }
+  .box-type-btn { flex: 0 0 auto; min-height: 40px; padding: 0.5rem 0.9rem; border-radius: 20px; }
   .box-type-btn-rangement { margin-left: 0; }
+  .box-type-btn:disabled { display: none; }
+
+  /* Une seule colonne */
+  .app-main { grid-template-columns: 1fr; gap: 0.9rem; padding: 0.8rem; }
+  .panel-form, .preview-block { padding: 0.8rem; border-radius: 10px; }
+  .panel-preview { gap: 0.9rem; min-width: 0; }
+  fieldset { padding: 0.5rem 0.7rem 0.7rem; margin-bottom: 0.8rem; min-width: 0; }
+
+  /* Champs : 16 px minimum, sinon iOS zoome la page au toucher */
+  .panel-form input[type="number"] { font-size: 16px; padding: 0.55rem; min-height: 44px; }
+  label { font-size: 0.9rem; }
+  #modamasu-params, #lid-fields {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.5rem; align-items: end;
+  }
+  #lid-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pochette-cover-params, #thick-count-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.5rem; align-items: end; }
+  #pochette-cover-params legend { grid-column: 1 / -1; }
+  #pochette-cover-params label, #thick-count-fields label { margin: 0.35rem 0; }
+  #modamasu-params legend { grid-column: 1 / -1; }
+  #modamasu-params label, #lid-fields label { margin: 0.35rem 0; }
+  .format-presets { gap: 0.5rem 1rem; }
+  .format-presets label { font-size: 0.9rem; min-height: 32px; }
+  .format-presets input[type="radio"], legend input[type="checkbox"] { width: 20px; height: 20px; }
+  .zoom-preset-btn { min-height: 36px; padding: 0.35rem 0.6rem; font-size: 0.85rem; }
+  #lid-image-input { max-width: 100%; font-size: 0.85rem; }
+  .copies-field.copies-field input { font-size: 16px; min-height: 44px; }
+
+  .print-buttons button { min-height: 48px; font-size: 1rem; border-radius: 10px; }
+
+  /* Aperçus */
+  .a4-wrap { padding: 0.6rem; }
+  .a4-wrap svg, .a4-cell svg { width: 100%; max-width: 300px; }
+  .a4-multi { gap: 0.8rem; }
+  .a4-cell { flex: 1 1 140px; min-width: 0; }
+
+  /* Rangement de jeux */
+  .rg-jeux { flex-direction: row; overflow-x: auto; margin: 0 -0.8rem 0.8rem; padding: 0 0.8rem; scrollbar-width: none; }
+  .rg-jeux::-webkit-scrollbar { display: none; }
+  .rg-jeu-btn { flex: 0 0 auto; min-height: 40px; border-radius: 20px; }
+  .rg-jeu-btn:disabled { display: none; }
+
+  /* Tableau des pièces -> une carte par ligne */
+  .rg-table, .rg-table tbody { display: block; }
+  .rg-table tr { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; margin-bottom: 0.5rem; }
+  .rg-table tr:first-child { display: none; }
+  .rg-table tr.rg-actif { border-color: #3a3220; background: #f7f4ea; }
+  .rg-table td { border: 0; padding: 0.15rem 0; display: flex; justify-content: space-between; gap: 0.8rem; text-align: right; }
+  .rg-table td[data-label]::before { content: attr(data-label); color: #777; flex: 0 0 auto; text-align: left; }
+  .rg-table td:nth-child(2) { order: -1; font-weight: 600; font-size: 0.95rem; justify-content: flex-start; align-items: center; }
+  .rg-table td:last-child:empty { display: none; }
+  .rg-table td:last-child { padding-top: 0.4rem; }
+  .rg-table td:last-child .rg-mini-btn { width: 100%; }
+  .rg-table tr:hover td { background: transparent; }
+  .rg-mini-btn { min-height: 40px; font-size: 0.88rem; padding: 0.4rem 0.8rem; border-radius: 8px; }
+
+  .rg-3d { height: 290px; touch-action: pan-y; }
+  .rg-3d-aide-souris { display: none; }
+  .rg-3d-aide-tactile { display: inline; }
+  .rg-3d-cmd { gap: 0.5rem 0.8rem; }
+  .rg-3d-cmd .rg-inline:first-child { flex: 1 1 100%; }
+  .rg-inline input[type="range"] { flex: 1; width: auto; }
+  .rg-inline input[type="checkbox"] { width: 20px; height: 20px; }
+  .rg-plan-wrap { padding: 0.3rem; }
 }
