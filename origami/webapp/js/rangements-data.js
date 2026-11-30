@@ -47,7 +47,7 @@
           nom: 'Bâtiments',
           contenu: 'Bâtiments',
           origami: 'modamasu',
-          couvercle: true,
+          couvercle: false,
           dims: { l: 50, w: 84, h: 35 },
           pos: { x: 0, y: 0, z: 0 },
           etage: 1,

@@ -156,7 +156,8 @@
       table.appendChild(tr);
     });
     bloc.appendChild(table);
-    bloc.appendChild(el('p', { class: 'hint', text: `${total} feuille(s) à plier au total. Le couvercle ModaMasu utilise les écarts par défaut (+4 mm sur les côtés, -1,5 mm en hauteur).` }));
+    const avecCouvercle = groupes.some(({ modele }) => modele.origami === 'modamasu' && modele.couvercle);
+    bloc.appendChild(el('p', { class: 'hint', text: `${total} feuille(s) à plier au total.` + (avecCouvercle ? ' Le couvercle ModaMasu utilise les écarts par défaut (+4 mm sur les côtés, -1,5 mm en hauteur).' : '') }));
     return bloc;
   }
 
