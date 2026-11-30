@@ -29,6 +29,8 @@ var FICHIERS = [
   './origami/webapp/js/geometry-pochette-v.js',
   './origami/webapp/js/print.js',
   './origami/webapp/js/svg-render.js',
+  './origami/webapp/js/rangements-data.js',
+  './origami/webapp/js/rangement.js',
   './parties/',
   './parties/index.html',
   './parties/style.css',

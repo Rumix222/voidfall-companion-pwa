@@ -62,8 +62,18 @@
   const state = { boxType: 'modamasu', lidImage: null };
 
   function setBoxType(type) {
-    state.boxType = type;
     els.navButtons.forEach((b) => b.classList.toggle('active', b.dataset.type === type));
+
+    // Écran "Rangement de jeux" : vue à part, les gabarits restent dans leur état.
+    const isRangement = type === 'rangement';
+    $('#gabarit-view').style.display = isRangement ? 'none' : '';
+    $('#rangement-view').style.display = isRangement ? '' : 'none';
+    if (isRangement) {
+      OrigamiRangement.monter($('#rangement-view'));
+      return;
+    }
+
+    state.boxType = type;
 
     const isModa = type === 'modamasu';
     els.modamasuParams.style.display = isModa ? '' : 'none';
@@ -528,6 +538,18 @@
   els.btnPrintBox.addEventListener('click', () => printPiece('box'));
   els.btnPrintLid.addEventListener('click', () => printPiece('lid'));
   els.btnPrintCombined.addEventListener('click', printCombined);
+
+  // Ouvre le gabarit ModaMasu pré-rempli (depuis l'écran Rangement de jeux).
+  window.OrigamiApp = {
+    ouvrirModamasu(L, W, H, couvercle) {
+      els.L.value = L;
+      els.W.value = W;
+      els.H.value = H;
+      els.lidToggle.checked = !!couvercle;
+      setBoxType('modamasu');
+      window.scrollTo(0, 0);
+    },
+  };
 
   setBoxType('modamasu');
 })();
