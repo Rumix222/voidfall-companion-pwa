@@ -469,6 +469,7 @@
 
     {
       id: 'sda-jce',
+      image: 'images/sda-jce.webp',
       nom: 'Le Seigneur des Anneaux : JCE',
       couleur: '#6b5a3a',
       extensions: [],
@@ -514,6 +515,7 @@
 
     {
       id: 'turing-machine',
+      image: 'images/turing-machine.webp',
       nom: 'Turing Machine',
       couleur: '#3c6d9e',
       extensions: [],
