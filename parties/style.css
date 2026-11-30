@@ -17,27 +17,38 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* pas de zoom au double-tap ni de délai de clic sur iPhone */
+a, button, input, select, textarea, label { touch-action: manipulation; }
 html, body { margin: 0; background: var(--fond); color: var(--texte); }
 body {
   font-family: var(--sans); font-size: 16px; line-height: 1.4;
   padding: calc(env(safe-area-inset-top, 0px) + 22px) max(16px, env(safe-area-inset-right, 0px))
     calc(env(safe-area-inset-bottom, 0px) + 100px) max(16px, env(safe-area-inset-left, 0px));
-  max-width: 860px; margin: 0 auto; min-height: 100vh;
+  max-width: 860px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Fond dégradé fixe : background-attachment: fixed est ignoré par Safari iOS */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(1200px 500px at 85% -10%, rgba(143, 162, 255, .16), transparent 60%),
     radial-gradient(900px 400px at -10% 0%, rgba(195, 164, 255, .10), transparent 60%),
     var(--fond);
-  background-attachment: fixed;
-  -webkit-tap-highlight-color: transparent;
+}
+/* Bande sous l'heure et l'encoche (appli sur l'écran d'accueil, barre d'état translucide) */
+body::after {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); z-index: 45;
+  background: rgba(11, 13, 23, .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none;
 }
 a { color: var(--accent); }
 code { font-size: .9em; color: var(--texte); }
 .discret { color: var(--discret); font-size: .92rem; }
 
+.entete-haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .retour-portail {
-  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 4px); left: max(6px, env(safe-area-inset-left, 0px)); z-index: 50;
-  padding: 2px 8px; border-radius: 10px; background: rgba(13, 15, 26, .75);
-  color: #9aa0b8; font: 12px var(--sans); text-decoration: none;
+  flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  background: rgba(21, 26, 45, .82); border: 1px solid var(--bord);
+  color: #b6bbd2; font: 600 .88rem var(--sans); text-decoration: none;
 }
 
 /* ---------- en-tête ---------- */
@@ -114,6 +125,7 @@ code { font-size: .9em; color: var(--texte); }
   box-shadow: 0 10px 28px rgba(0, 0, 0, .5), 0 0 0 4px rgba(143, 162, 255, .15);
 }
 body.sans-ajout .bouton-ajout { display: none; }
+body.sans-ajout { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
 
 /* ---------- historique ---------- */
 .barre-outils { margin-bottom: 14px; }
@@ -128,7 +140,9 @@ body.sans-ajout .bouton-ajout { display: none; }
 }
 .cp-corps { flex: 1; min-width: 0; }
 .cp-haut, .cp-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.cp-haut strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-haut { align-items: flex-start; }
+/* titre sur 2 lignes au plus, au lieu d'être coupé à côté du badge */
+.cp-haut strong { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
 .cp-bas { color: var(--discret); font-size: .88rem; margin-top: 3px; }
 .cp-score { color: var(--texte); font-weight: 600; white-space: nowrap; }
 .cp-score small { color: var(--discret); font-weight: 400; }
@@ -211,6 +225,13 @@ body.sans-ajout .bouton-ajout { display: none; }
 .formulaire .verdict { margin: 0 0 12px; font-size: .9rem; }
 
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+/* Enregistrer / Annuler toujours à portée de pouce, collés en bas de l'écran */
+.actions-form {
+  position: sticky; bottom: 0; z-index: 20; margin: 0 -16px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: rgba(11, 13, 23, .9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--bord);
+}
+.zone-danger { margin: 4px 0 18px; }
 .actions.gauche { justify-content: flex-start; }
 
 /* ---------- Turing Machine ---------- */
@@ -250,7 +271,7 @@ body.sans-ajout .bouton-ajout { display: none; }
 .tableau th { text-align: left; color: var(--discret); font-weight: 400; font-size: .8rem; padding: 6px 8px; border-bottom: 1px solid var(--bord); }
 .tableau td { padding: 8px; border-bottom: 1px solid rgba(40, 48, 86, .6); }
 .tableau .num { text-align: right; font-variant-numeric: tabular-nums; }
-.tableau a { color: var(--texte); }
+.tableau a { color: var(--texte); display: inline-block; padding: 9px 0; }
 .taux { white-space: nowrap; }
 .taux > span:last-child { display: inline-block; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .barre { display: inline-block; vertical-align: middle; width: 64px; height: 6px; border-radius: 3px; background: var(--surface-2); margin-right: 6px; overflow: hidden; }
@@ -261,7 +282,7 @@ body.sans-ajout .bouton-ajout { display: none; }
 .histo-col:hover .histo-barre { background: #b3c0ff; }
 .histo-val { font-size: .75rem; color: var(--discret); font-variant-numeric: tabular-nums; }
 .histo-barre { width: 70%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
-.histo-lib { font-size: .7rem; color: var(--discret); border-top: 1px solid var(--bord); width: 100%; text-align: center; padding-top: 3px; }
+.histo-lib { font-size: .75rem; color: var(--discret); border-top: 1px solid var(--bord); width: 100%; text-align: center; padding-top: 3px; }
 
 .liste-simple { gap: 0; }
 .liste-simple a {
@@ -292,7 +313,7 @@ body.sans-ajout .bouton-ajout { display: none; }
 .feuille thead th { font-size: .8rem; font-weight: 600; color: var(--accent-2); text-align: center; vertical-align: bottom; overflow-wrap: break-word; }
 .feuille tbody th[scope=row], .feuille tfoot th { text-align: left; font-weight: 400; line-height: 1.25; padding-left: 0; }
 .feuille td { text-align: center; width: 22%; }
-.feuille .feuille-groupe th { padding-top: 14px; color: var(--discret); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; text-align: left; padding-left: 0; }
+.feuille .feuille-groupe th { padding-top: 14px; color: var(--discret); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; text-align: left; padding-left: 0; }
 /* Spécificité : doit battre .formulaire input:not(...):not(...) */
 .formulaire .feuille td input.feuille-nb { min-height: 40px; padding: 6px 4px; text-align: center; border-radius: 8px; }
 .feuille td input.feuille-case { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }

@@ -19,6 +19,7 @@
  *                exclues du taux de victoire.
  *   score        null si le jeu n'a pas de score, sinon :
  *                  { libelle, sens: 'haut' | 'bas' (bas = plus petit est meilleur),
+ *                    negatif: true si le score peut être négatif (clavier avec signe moins),
  *                    auto: function (config, resultat) -> nombre | null }
  *                `auto` calcule le score à partir des champs ; il reste modifiable.
  *   champs       configuration spécifique, chaque champ :
@@ -362,8 +363,8 @@
       nom: 'Ark Nova',
       couleur: '#2f8a7e',
       extensions: [],
-      score: { libelle: 'Points', sens: 'haut',
-        aide: 'Écart entre les pistes Conservation et Attrait.' },
+      score: { libelle: 'Points', sens: 'haut', negatif: true,
+        aide: 'Écart entre les pistes Conservation et Attrait (peut être négatif).' },
       champs: [
         { id: 'plan', libelle: 'Plan de zoo', type: 'liste', options: [
           'Plan A', 'Plan 0', 'Plan 1', 'Plan 2', 'Plan 3', 'Plan 4', 'Plan 5', 'Plan 6', 'Plan 7', 'Plan 8'

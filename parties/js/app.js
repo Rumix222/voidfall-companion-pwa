@@ -238,7 +238,7 @@
       if (jeu.score) {
         html += '<label class="champ-score">' + esc(jeu.score.libelle)
           + (jeu.score.sens === 'bas' ? ' <small>(plus bas = meilleur)</small>' : '')
-          + '<input type="number" name="score" inputmode="numeric" value="' + esc(partie.score) + '">'
+          + '<input type="number" name="score"' + (jeu.score.negatif ? '' : ' inputmode="numeric"') + ' value="' + esc(partie.score) + '">'
           + (jeu.score.auto ? '<small class="aide" id="aide-score"></small>' : '')
           + (jeu.score.aide ? '<small class="aide">' + esc(jeu.score.aide) + '</small>' : '')
           + '</label>';
@@ -249,8 +249,8 @@
       }
       html += '</fieldset>'
         + '<fieldset><legend>Notes</legend><textarea name="notes" rows="3">' + esc(partie.notes) + '</textarea></fieldset>'
-        + '<div class="actions">'
-        + (partieExistante ? '<button type="button" class="bouton danger" id="suppr">Supprimer</button>' : '')
+        + (partieExistante ? '<p class="zone-danger"><button type="button" class="bouton danger" id="suppr">Supprimer cette partie</button></p>' : '')
+        + '<div class="actions actions-form">'
         + '<a class="bouton secondaire" href="#parties">Annuler</a>'
         + '<button type="submit" class="bouton">Enregistrer</button></div>'
         + '</form>';

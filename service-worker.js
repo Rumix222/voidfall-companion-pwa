@@ -12,7 +12,7 @@
  * depuis le réseau quand on est en ligne.
  * Ne supprime QUE ses propres caches (préfixe "jds-").
  */
-var CACHE_NOM = 'jds-portail-7';
+var CACHE_NOM = 'jds-portail-8';
 
 var FICHIERS = [
   './',
