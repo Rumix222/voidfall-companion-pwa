@@ -12,7 +12,7 @@
  * depuis le réseau quand on est en ligne.
  * Ne supprime QUE ses propres caches (préfixe "jds-").
  */
-var CACHE_NOM = 'jds-portail-2';
+var CACHE_NOM = 'jds-portail-3';
 
 var FICHIERS = [
   './',
@@ -33,6 +33,9 @@ var FICHIERS = [
   './parties/index.html',
   './parties/style.css',
   './parties/js/jeux.js',
+  './parties/js/visuels.js',
+  './parties/js/turing.js',
+  './parties/data/turing-machine-problemes.js',
   './parties/js/stockage.js',
   './parties/js/app.js'
 ];

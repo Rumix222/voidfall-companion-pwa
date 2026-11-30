@@ -22,15 +22,25 @@
  *                  { id, libelle, type, options?, ext?, aide?, min?, max? }
  *                type :
  *                  'liste'       menu déroulant à options fixes
- *                  'suggestion'  texte libre + suggestions (options + valeurs déjà saisies)
+ *                  'suggestion'  menu (options + valeurs déjà saisies) avec « Autre… »
+ *                                pour taper une nouvelle valeur
  *                  'multi'       cases à cocher (plusieurs valeurs)
- *                  'nombre'      entier
+ *                  'nombre'      nombre (entier, ou pas de `step` si précisé, ex. 0.5)
  *                  'texte'       texte libre (pas de stats)
  *                  'case'        oui / non
  *                Une option peut être { v: 'Nom', ext: 'id-extension' } : elle
  *                n'est proposée que si cette extension est cochée pour la partie.
  *                Un champ entier peut aussi porter `ext`.
- *   stats        ids des champs ventilés dans les statistiques du jeu
+ *                Un champ 'nombre' peut porter `auto: function (config, partie)
+ *                -> { valeur, detail } | null` : il est alors rempli tout seul
+ *                (une saisie manuelle reste prioritaire), `autoAttente` étant le
+ *                message affiché tant que le calcul est impossible.
+ *                `section: 'resultat'` place le champ dans le bloc Résultat
+ *                (sous le titre `titreResultat` du jeu) au lieu de Configuration.
+ *   resultatAuto function (config, score) -> { resultat, detail } | null :
+ *                résultat déduit de la saisie (ex. Voidfall contre le Néant),
+ *                appliqué quand le verdict change ; `resultatAutoAttente` = message d'attente.
+ *   stats       ids des champs ventilés dans les statistiques du jeu
  *                (défaut : tous les champs liste / suggestion / multi / case)
  */
 (function (global) {
@@ -38,6 +48,53 @@
 
   function n(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function rempli(v) { return v !== undefined && v !== null && v !== ''; }
+
+  // Spirit Island — difficulté par niveau (0 à 6), d'après les panneaux d'adversaire.
+  // À vérifier sur tes panneaux : les tables trouvées en ligne ne concordent pas toutes.
+  var SI_DIFF_ADVERSAIRE = {
+    'Brandenburg-Prussia': [1, 2, 4, 6, 7, 9, 10],
+    'England':             [1, 3, 4, 6, 7, 9, 11],
+    'Sweden':              [1, 2, 3, 5, 6, 7, 8],
+    'France':              [2, 3, 5, 7, 8, 9, 10],
+    'Habsburg Monarchy':   [2, 3, 5, 6, 8, 9, 10],
+    'Russia':              [1, 3, 4, 6, 7, 9, 11]
+  };
+  // Modificateur de difficulté des scénarios (Second Wave : ±1 selon la partie précédente, compté +1).
+  var SI_DIFF_SCENARIO = {
+    'Aucun': 0, 'Blitz': 0, 'Guard the Isle\'s Heart': 0, 'Rituals of Terror': 3,
+    'Dahan Insurrection': 4, 'Second Wave': 1, 'Powers Long Forgotten': 1, 'Ward the Shores': 2,
+    'Rituals of the Destroying Flame': 3, 'Elemental Invocation': 1, 'Despicable Theft': 2,
+    'The Great River': 3
+  };
+  var SI_THEMATIQUE = 'Thématique Nord-Est';
+
+  // Le Destin de la Communauté — 13 personnages et 24 objectifs (règles du jeu, 2025)
+  var SDA_FRODON = 'Frodon & Sam';
+  var SDA_PERSONNAGES = ['Aragorn', 'Arwen', 'Boromir', 'Éomer', 'Éowyn', 'Faramir', SDA_FRODON,
+    'Galadriel', 'Gandalf', 'Gimli', 'Gollum', 'Legolas', 'Merry & Pippin'];
+  var SDA_OBJECTIFS = ['Destroy the One Ring', 'Attain the Blessing of the Elves', '"Saruman, Your Staff Is Broken"',
+    'Challenge Sauron', 'Confront the Balrog', 'Oathbreakers Fulfill Their Duty', 'Subdue Umbar',
+    'Ride with the Éored', 'Free Théoden\'s Mind', 'Deal with Freca\'s Heirs', 'Shieldmaiden No Longer',
+    '"That Makes Six!"', 'Arwen Unfurls the Banner', 'Lay Bare the Pits', 'Bring Light to Mirkwood',
+    'Boromir Reclaims His Honor', 'Secure the Crossing of the Anduin', 'Unseat Denethor',
+    'Infiltrate Minas Morgul', 'Avenge Balin!', 'Lift Shadow from Dwarven Lands', 'Rangers Secure Eriador',
+    'Hobbits Pledge Their Loyalty', 'Shelob\'s Lair'];
+  var SDA_VRAI_SOLO = 'Vrai solo (Frodon & Sam + 4)';
+  var SDA_DEUX_MAINS = 'Deux mains (2 × 2 personnages)';
+
+  // Voidfall — barème de l'Influence du Néant en fin de partie solo
+  // (repris de voidfall/js/scoreService.js, BAREME, et scoreVueService.js pour les libellés).
+  var VF_POSTES_NEANT = [
+    { id: 'secteurs_faille', libelle: 'Secteurs de Faille sur le plateau', court: 'Failles', points: 30 },
+    { id: 'refuges_incomplets', libelle: 'Refuges incomplets', court: 'Refuges', points: 20 },
+    { id: 'catastrophes', libelle: 'Jetons Catastrophe (plateau Crise)', court: 'Catastrophes', points: 20 },
+    { id: 'gardiens', libelle: 'Jetons Gardien (plateau central)', court: 'Gardiens', points: 10 },
+    { id: 'technologies_consumees', libelle: 'Cartes Technologie Consumée', court: 'Technologies', points: 5 },
+    { id: 'crises_permanentes', libelle: 'Cartes Crise permanente', court: 'Crises', points: 5 },
+    { id: 'maisons_dechues', libelle: 'Cartes Maison Déchue sur des secteurs', court: 'Maisons déchues', points: 3 },
+    { id: 'corruption', libelle: 'Jetons Corruption (tous emplacements)', court: 'Corruption', points: 2 },
+    { id: 'population_neant', libelle: 'Population dans les secteurs du Néant', court: 'Population', points: 1 }
+  ];
 
   var JEUX = [
     {
@@ -81,8 +138,10 @@
           { v: 'Starlight Seeks Its Form', ext: 'jagged-earth' },
           { v: 'Fractured Days Split the Sky', ext: 'jagged-earth' }
         ] },
+        // Plateaux thématiques : en solo, seule la configuration Nord-Est est prévue par les règles.
         { id: 'plateau', libelle: 'Plateau', type: 'liste', options: [
-          'A', 'B', 'C', 'D', { v: 'E', ext: 'jagged-earth' }, { v: 'F', ext: 'jagged-earth' }
+          'A', 'B', 'C', 'D', { v: 'E', ext: 'jagged-earth' }, { v: 'F', ext: 'jagged-earth' },
+          SI_THEMATIQUE
         ] },
         { id: 'adversaire', libelle: 'Adversaire', type: 'liste', options: [
           'Aucun', 'Brandenburg-Prussia', 'England', 'Sweden',
@@ -103,7 +162,31 @@
         ] },
         { id: 'evenements', libelle: 'Cartes Événement', type: 'case', ext: 'branches-griffes' },
         { id: 'difficulte', libelle: 'Difficulté totale', type: 'nombre', min: 0,
-          aide: 'Difficulté de l\'adversaire au niveau joué + modificateur du scénario.' },
+          autoAttente: 'Calcul automatique : choisissez l\'adversaire (et son niveau).',
+          // Adversaire au niveau joué + scénario + plateau thématique
+          // (+1 avec Branches et Griffes, +3 sans).
+          auto: function (c, partie) {
+            if (!c.adversaire) { return null; }
+            var morceaux = [], total = 0;
+            if (c.adversaire === 'Aucun') {
+              morceaux.push('sans adversaire 0');
+            } else {
+              var table = SI_DIFF_ADVERSAIRE[c.adversaire];
+              if (!table || !rempli(c.niveau) || c.niveau < 0 || c.niveau > 6) { return null; }
+              total += table[c.niveau];
+              morceaux.push(c.adversaire + ' niv. ' + c.niveau + ' = ' + table[c.niveau]);
+            }
+            if (c.scenario && SI_DIFF_SCENARIO[c.scenario]) {
+              total += SI_DIFF_SCENARIO[c.scenario];
+              morceaux.push(c.scenario + ' +' + SI_DIFF_SCENARIO[c.scenario]);
+            }
+            if (c.plateau === SI_THEMATIQUE) {
+              var bonus = partie && (partie.extensions || []).indexOf('branches-griffes') !== -1 ? 1 : 3;
+              total += bonus;
+              morceaux.push('thématique +' + bonus);
+            }
+            return { valeur: total, detail: morceaux.join(', ') };
+          } },
         { id: 'cartes_restantes', libelle: 'Cartes Invasion restant dans le paquet', type: 'nombre', min: 0,
           aide: 'Pour le score en cas de victoire.' },
         { id: 'cartes_jouees', libelle: 'Cartes Invasion hors du paquet', type: 'nombre', min: 0,
@@ -121,8 +204,21 @@
       extensions: [{ id: 'lignee', nom: 'Lignée' }],
       score: { libelle: 'Points de victoire', sens: 'haut' },
       champs: [
-        { id: 'chef', libelle: 'Chef', type: 'suggestion', options: [],
-          aide: 'La liste se complète avec les chefs déjà saisis.' },
+        { id: 'chef', libelle: 'Chef', type: 'suggestion', options: [
+          // Insurrection (9 chefs)
+          'Muad\'Dib', 'Empereur Shaddam Corrino IV', 'Princesse Irulan', 'Dame Margot Fenring',
+          'Feyd-Rautha Harkonnen', 'Gurney Halleck', 'Dame Jessica', 'Dame Amber Metulli', 'Staban Tuek',
+          // Lignée (9 chefs, dont Kota Odax réservé au module Tech)
+          { v: 'Chani', ext: 'lignee' },
+          { v: 'Comte Hasimir Fenring', ext: 'lignee' },
+          { v: 'Duncan Idaho', ext: 'lignee' },
+          { v: 'Esmar Tuek', ext: 'lignee' },
+          { v: 'Gaius Helen Mohiam', ext: 'lignee' },
+          { v: 'Kota Odax of Ix', ext: 'lignee' },
+          { v: 'Liet Kynes', ext: 'lignee' },
+          { v: 'Piter De Vries', ext: 'lignee' },
+          { v: 'Steersman Y\'rkoon', ext: 'lignee' }
+        ] },
         { id: 'difficulte', libelle: 'Difficulté des rivaux', type: 'suggestion', options: [] },
         { id: 'rival1', libelle: 'Score rival 1', type: 'nombre', min: 0 },
         { id: 'rival2', libelle: 'Score rival 2', type: 'nombre', min: 0 },
@@ -143,9 +239,34 @@
           'Shiveus', 'Nervo', 'Novaris', 'Belitan', 'Dunlork', 'Kradmor', 'Marqualos'
         ] },
         { id: 'scenario', libelle: 'Scénario', type: 'liste', options: ['Première ligne', 'Ultime résistance'] },
-        { id: 'difficulte', libelle: 'Difficulté', type: 'suggestion', options: [] },
+        { id: 'difficulte', libelle: 'Difficulté (Influence de base du Néant)', type: 'liste', options: ['60', '100', '140'] },
         { id: 'companion', libelle: 'Joué avec Voidfall Companion', type: 'case' }
-      ],
+      ].concat(VF_POSTES_NEANT.map(function (p) {
+        return { id: p.id, libelle: p.libelle + ' (×' + p.points + ')', type: 'nombre', min: 0, section: 'resultat' };
+      })).concat([
+        { id: 'influence_neant', libelle: 'Influence du Néant', type: 'nombre', min: 0, section: 'resultat',
+          autoAttente: 'Calcul automatique : choisissez la difficulté dans la configuration.',
+          auto: function (c) {
+            if (!rempli(c.difficulte)) { return null; }
+            var total = n(c.difficulte), morceaux = ['base ' + total];
+            VF_POSTES_NEANT.forEach(function (p) {
+              if (n(c[p.id])) { total += n(c[p.id]) * p.points; morceaux.push(p.court + ' ' + n(c[p.id]) * p.points); }
+            });
+            return { valeur: total, detail: morceaux.join(' + ') };
+          } }
+      ]),
+      titreResultat: 'Influence du Néant',
+      // Règle solo : il faut STRICTEMENT dépasser l'Influence du Néant (égalité = défaite).
+      resultatAuto: function (c, score) {
+        if (!rempli(c.influence_neant) || !rempli(score)) { return null; }
+        var gagne = Number(score) > Number(c.influence_neant);
+        return {
+          resultat: gagne ? 'Victoire' : 'Défaite',
+          detail: 'Ton Influence ' + score + ' contre ' + c.influence_neant + ' pour le Néant : '
+            + (gagne ? 'victoire.' : Number(score) === Number(c.influence_neant) ? 'égalité, donc défaite.' : 'défaite.')
+        };
+      },
+      resultatAutoAttente: 'Le résultat se déduit de ton Influence et de celle du Néant.',
       stats: ['maison', 'scenario', 'difficulte']
     },
 
@@ -173,13 +294,37 @@
       couleur: '#7d4f9e',
       extensions: [],
       score: null,
+      // Le livret de règles ne nomme que les 3 villes de départ : les villes,
+      // personnages et scénarios de campagne sont dans les paquets scellés.
+      // Ils s'ajoutent au menu dès qu'on les saisit une fois (« Autre… »).
       champs: [
         { id: 'mode', libelle: 'Mode', type: 'liste', options: ['Partie simple', 'Campagne'] },
-        { id: 'ville', libelle: 'Ville', type: 'suggestion', options: [] },
-        { id: 'difficulte', libelle: 'Niveau de difficulté', type: 'nombre', min: 0 },
-        { id: 'chapitre', libelle: 'Chapitre de campagne', type: 'nombre', min: 1 }
+        { id: 'chapitre', libelle: 'Chapitre de campagne', type: 'liste', options: ['1', '2', '3', '4'] },
+        { id: 'campagne', libelle: 'Nom de la campagne', type: 'suggestion', options: [] },
+        { id: 'ville', libelle: 'Ville', type: 'suggestion', options: ['Roswell', 'New York', 'Washington'] },
+        { id: 'ville_endommagee', libelle: 'Ville endommagée (2e essai)', type: 'case' },
+        { id: 'scenario', libelle: 'Scénario', type: 'suggestion', options: [] },
+        { id: 'personnage', libelle: 'Personnage', type: 'suggestion', options: [] },
+        { id: 'personnages_ameliores', libelle: 'Personnages côté amélioré', type: 'nombre', min: 0 },
+        { id: 'personnages_normaux', libelle: 'Personnages côté normal', type: 'nombre', min: 0 },
+        { id: 'menace', libelle: 'Niveau de menace (tuiles Ciel côté Menace)', type: 'nombre', min: 0,
+          aide: '0 = facile, 1 = standard, jusqu\'à 4. En comptant les tuiles avancées : nombre d\'étoiles noires du ciel.' },
+        { id: 'difficulte', libelle: 'Difficulté', type: 'nombre', step: 0.5,
+          autoAttente: 'Calcul automatique : renseignez le niveau de menace.',
+          // Règle « Pimentez vos parties » : étoiles noires (ciel + 1 par scénario)
+          // − étoiles jaunes (1 par personnage amélioré, ½ par ville endommagée
+          // et par personnage non amélioré).
+          auto: function (c) {
+            if (!rempli(c.menace)) { return null; }
+            var total = n(c.menace), morceaux = ['menace ' + n(c.menace)];
+            if (rempli(c.scenario)) { total += 1; morceaux.push('scénario +1'); }
+            if (n(c.personnages_ameliores)) { total -= n(c.personnages_ameliores); morceaux.push('améliorés −' + n(c.personnages_ameliores)); }
+            if (n(c.personnages_normaux)) { total -= n(c.personnages_normaux) / 2; morceaux.push('normaux −' + n(c.personnages_normaux) / 2); }
+            if (c.ville_endommagee) { total -= 0.5; morceaux.push('ville endommagée −0,5'); }
+            return { valeur: total, detail: morceaux.join(', ') };
+          } }
       ],
-      stats: ['mode', 'ville', 'difficulte']
+      stats: ['mode', 'ville', 'menace', 'scenario', 'personnage', 'chapitre']
     },
 
     {
@@ -188,12 +333,31 @@
       couleur: '#8a6a2c',
       extensions: [],
       score: null,
+      // Modes solo : « Vrai solo » (règle officielle : Frodon & Sam + 4 personnages,
+      // jeton solo) ou « Deux mains » (règles à 2 joueurs jouées seul : 2 × 2 personnages).
+      // Noms des objectifs laissés en anglais (noms français officiels non vérifiés).
       champs: [
-        { id: 'difficulte', libelle: 'Difficulté', type: 'suggestion', options: [] },
-        { id: 'objectifs', libelle: 'Objectifs', type: 'texte' },
-        { id: 'personnages', libelle: 'Personnages', type: 'texte' }
+        { id: 'mode', libelle: 'Mode solo', type: 'liste', options: [SDA_VRAI_SOLO, SDA_DEUX_MAINS], defaut: SDA_VRAI_SOLO },
+        { id: 'difficulte', libelle: 'Difficulté', type: 'liste',
+          options: ['Introduction', 'Standard', 'Héroïque', 'Épique', 'Légendaire'],
+          aide: 'Introduction/Standard : 4 objectifs · Héroïque/Épique : 5 · Légendaire : 6.' },
+        { id: 'scenario', libelle: 'Scénario', type: 'suggestion', options: [
+          'First Game', 'Keep the Darkness at Bay', 'Riders of Rohan', 'Fate of the Elves',
+          'Sons of the Steward', 'No Hero Too Small', 'Objectifs tirés au hasard'
+        ] },
+        { id: 'personnages_solo', libelle: 'Personnages (en plus de Frodon & Sam)', type: 'multi',
+          options: SDA_PERSONNAGES.filter(function (p) { return p !== SDA_FRODON; }),
+          si: { champ: 'mode', valeur: SDA_VRAI_SOLO },
+          aide: 'Frodon & Sam sont toujours joués : coche les 4 autres personnages.' },
+        { id: 'main1', libelle: 'Main 1 (2 personnages)', type: 'multi', options: SDA_PERSONNAGES,
+          si: { champ: 'mode', valeur: SDA_DEUX_MAINS } },
+        { id: 'main2', libelle: 'Main 2 (2 personnages)', type: 'multi', options: SDA_PERSONNAGES,
+          si: { champ: 'mode', valeur: SDA_DEUX_MAINS },
+          aide: 'Frodon & Sam doivent être dans l\'une des mains (objectif Destroy the One Ring).' },
+        { id: 'objectifs', libelle: 'Objectifs', type: 'multi', options: SDA_OBJECTIFS,
+          defaut: ['Destroy the One Ring'] }
       ],
-      stats: ['difficulte']
+      stats: ['mode', 'difficulte', 'scenario', 'personnages_solo', 'objectifs']
     },
 
     {
@@ -263,15 +427,31 @@
       couleur: '#3c6d9e',
       extensions: [],
       resultats: ['Code trouvé', 'Échec'],
-      score: { libelle: 'Vérifications utilisées', sens: 'bas' },
+      score: { libelle: 'Questions posées', sens: 'bas',
+        aide: 'Nombre total de vérifications (questions) utilisées.' },
+      // Le champ 'turing' (js/turing.js) propose un problème de la compilation
+      // selon la difficulté et le nombre de vérificateurs, et affiche les cartes.
       champs: [
-        { id: 'probleme', libelle: 'N° de problème', type: 'texte' },
-        { id: 'mode', libelle: 'Mode', type: 'liste', options: ['Classique', 'Extrême', 'Cauchemar'] },
         { id: 'difficulte', libelle: 'Difficulté', type: 'liste', options: ['Facile', 'Standard', 'Difficile'] },
-        { id: 'verificateurs', libelle: 'Vérificateurs', type: 'liste', options: ['4', '5', '6'] },
-        { id: 'manches', libelle: 'Manches', type: 'nombre', min: 1 }
+        { id: 'verificateurs', libelle: 'Vérificateurs (cartes)', type: 'liste', options: ['4', '5', '6'] },
+        { id: 'mode', libelle: 'Mode', type: 'liste', options: ['Classique', 'Extrême', 'Cauchemar'] },
+        { id: 'probleme', libelle: 'Problème', type: 'turing' },
+        { id: 'manches', libelle: 'Manches jouées', type: 'nombre', min: 1, section: 'resultat' }
       ],
-      stats: ['mode', 'difficulte', 'verificateurs']
+      titreResultat: 'Contre la Machine',
+      // On bat la Machine en trouvant le code en moins de manches,
+      // ou à manches égales avec moins de questions.
+      resultatAuto: function (c, score) {
+        var p = global.JDS_Turing && global.JDS_Turing.trouver(c.probleme);
+        if (!p || !p.machine || !rempli(c.manches) || !rempli(score)) { return null; }
+        var m = p.machine.split('/').map(Number);
+        var bat = c.manches < m[0] || (c.manches === m[0] && score < m[1]);
+        var egal = c.manches === m[0] && score === m[1];
+        return { resultat: null, detail: 'Machine : ' + m[0] + ' manches / ' + m[1] + ' questions. Toi : '
+          + c.manches + ' / ' + score + ' → ' + (bat ? 'Machine battue !' : egal ? 'égalité avec la Machine.' : 'la Machine fait mieux.') };
+      },
+      resultatAutoAttente: 'Renseigne tes manches et tes questions pour te comparer à la Machine.',
+      stats: ['difficulte', 'verificateurs', 'mode']
     },
 
     {

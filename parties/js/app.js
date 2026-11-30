@@ -46,6 +46,20 @@
     toast.minuteur = setTimeout(function () { t.classList.remove('visible'); }, 2600);
   }
 
+  /** Champ à rendu spécifique (ex. type 'turing', voir js/turing.js). */
+  function composantDe(champ) {
+    return (window.JDS_COMPOSANTS || {})[champ.type] || null;
+  }
+
+  function couverture(jeu, classe) { return window.JDS_Visuels.couverture(jeu, classe); }
+
+  /** Grande bannière illustrée en tête d'écran. */
+  function banniere(jeu, sousTitre) {
+    return '<header class="banniere" style="--teinte:' + jeu.couleur + '">' + couverture(jeu, 'fond')
+      + '<div class="banniere-texte"><h2>' + esc(jeu.nom) + '</h2>'
+      + (sousTitre ? '<p>' + esc(sousTitre) + '</p>' : '') + '</div></header>';
+  }
+
   function resultats(jeu) { return jeu.resultats || ['Victoire', 'Défaite']; }
   function estVictoire(jeu, partie) { return partie.resultat === resultats(jeu)[0]; }
   function estEnCours(jeu, partie) { return (jeu.enCours || []).indexOf(partie.resultat) !== -1; }
@@ -111,12 +125,13 @@
         var victoire = jeu && estVictoire(jeu, p);
         var enCours = jeu && estEnCours(jeu, p);
         return '<li><a class="carte-partie" href="#partie/' + p.id + '" style="--teinte:' + (jeu ? jeu.couleur : '#555') + '">'
-          + '<div class="cp-haut"><strong>' + esc(nomJeu(p.jeu)) + '</strong>'
+          + (jeu ? couverture(jeu, 'mini') : '<span class="couverture mini"></span>')
+          + '<div class="cp-corps"><div class="cp-haut"><strong>' + esc(nomJeu(p.jeu)) + '</strong>'
           + '<span class="badge ' + (enCours ? 'badge-neutre' : victoire ? 'badge-ok' : 'badge-ko') + '">' + (enCours ? '⏸ ' : victoire ? '✓ ' : '✗ ') + esc(p.resultat) + '</span></div>'
           + '<div class="cp-bas"><span>' + dateLisible(p.date) + (p.duree ? ' · ' + dureeLisible(p.duree) : '') + '</span>'
           + (rempli(p.score) && jeu && jeu.score ? '<span class="cp-score">' + esc(p.score) + ' <small>' + esc(jeu.score.libelle) + '</small></span>' : '')
           + '</div>'
-          + '<div class="cp-config">' + esc(resumeConfig(jeu, p)) + '</div>'
+          + '<div class="cp-config">' + esc(resumeConfig(jeu, p)) + '</div></div>'
           + '</a></li>';
       }).join('') + '</ul>';
     }
@@ -138,7 +153,8 @@
     if (!partie.jeu) {
       vue.innerHTML = '<h2 class="titre-vue">Nouvelle partie</h2><p class="discret">Quel jeu ?</p>'
         + '<div class="grille-jeux">' + JEUX.map(function (j) {
-          return '<a class="tuile-jeu" href="#nouvelle/' + j.id + '" style="--teinte:' + j.couleur + '">' + esc(j.nom) + '</a>';
+          return '<a class="tuile-jeu" href="#nouvelle/' + j.id + '" style="--teinte:' + j.couleur + '">'
+            + couverture(j, 'tuile') + '<span>' + esc(j.nom) + '</span></a>';
         }).join('') + '</div>';
       return;
     }
@@ -152,13 +168,44 @@
     }
     if (!partie.extensions) { partie.extensions = jeu.extensions.map(function (e) { return e.id; }); }
     if (!partie.resultat) { partie.resultat = resultats(jeu)[0]; }
+    // Valeurs par défaut (`defaut` dans jeux.js) pour une nouvelle partie.
+    if (!partieExistante) {
+      jeu.champs.forEach(function (c) {
+        if (c.defaut !== undefined && partie.config[c.id] === undefined) {
+          partie.config[c.id] = Array.isArray(c.defaut) ? c.defaut.slice() : c.defaut;
+        }
+      });
+    }
     // Si le score était calculé automatiquement, on continue de le recalculer.
     var scoreManuel = !!(partieExistante && jeu.score && jeu.score.auto
       && rempli(partie.score) && jeu.score.auto(partie.config, partie.resultat) !== Number(partie.score));
+    // Champs calculés (ex. difficulté totale) : même principe, saisie manuelle prioritaire.
+    var manuels = {};
+    // Verdict calculé au dernier rendu : pour une partie existante, on part du
+    // verdict actuel afin de ne pas écraser le résultat enregistré à l'ouverture.
+    var dernierVerdict = null;
+    if (partieExistante && jeu.resultatAuto) {
+      var v0 = jeu.resultatAuto(partie.config, partie.score);
+      dernierVerdict = v0 ? v0.resultat : null;
+    }
+    jeu.champs.forEach(function (c) {
+      if (!c.auto || !partieExistante || !rempli(partie.config[c.id])) { return; }
+      var r = c.auto(partie.config, partie);
+      manuels[c.id] = !r || r.valeur !== Number(partie.config[c.id]);
+    });
+    // Champs conditionnels : `si: { champ, valeur }` -> affiché seulement si config[champ] === valeur.
+    var declencheurs = {};
+    jeu.champs.forEach(function (c) { if (c.si) { declencheurs['c_' + c.si.champ] = true; } });
+    function visible(c) {
+      return champDisponible(c, partie.extensions) && (!c.si || partie.config[c.si.champ] === c.si.valeur);
+    }
+    function champParNom(nom) {
+      return jeu.champs.filter(function (c) { return 'c_' + c.id === nom; })[0];
+    }
 
     function rendre() {
       var exts = partie.extensions;
-      var html = '<h2 class="titre-vue" style="--teinte:' + jeu.couleur + '">' + esc(jeu.nom) + '</h2>'
+      var html = banniere(jeu, partieExistante ? 'Modifier la partie' : 'Nouvelle partie')
         + '<form id="form-partie" class="formulaire" autocomplete="off">'
         + '<fieldset><legend>Partie</legend><div class="rangee">'
         + '<label>Date<input type="date" name="date" value="' + esc(partie.date) + '" required></label>'
@@ -173,7 +220,9 @@
           }).join('') + '</div></fieldset>';
       }
 
-      var champsVisibles = jeu.champs.filter(function (c) { return champDisponible(c, exts); });
+      // Champs `section: 'resultat'` : affichés dans le bloc Résultat (ex. Influence du Néant).
+      var champsVisibles = jeu.champs.filter(function (c) { return visible(c) && c.section !== 'resultat'; });
+      var champsResultat = jeu.champs.filter(function (c) { return visible(c) && c.section === 'resultat'; });
       if (champsVisibles.length) {
         html += '<fieldset><legend>Configuration</legend><div class="champs">'
           + champsVisibles.map(function (c) { return rendreChamp(c, exts); }).join('') + '</div></fieldset>';
@@ -183,7 +232,8 @@
         + resultats(jeu).map(function (r, i) {
           return '<label class="pastille ' + (i === 0 ? 'pastille-ok' : 'pastille-ko') + '"><input type="radio" name="resultat" value="' + esc(r) + '"'
             + (partie.resultat === r ? ' checked' : '') + '><span>' + esc(r) + '</span></label>';
-        }).join('') + '</div>';
+        }).join('') + '</div>'
+        + (jeu.resultatAuto ? '<p class="aide verdict" id="aide-resultat"></p>' : '');
       if (jeu.score) {
         html += '<label class="champ-score">' + esc(jeu.score.libelle)
           + (jeu.score.sens === 'bas' ? ' <small>(plus bas = meilleur)</small>' : '')
@@ -191,6 +241,10 @@
           + (jeu.score.auto ? '<small class="aide" id="aide-score"></small>' : '')
           + (jeu.score.aide ? '<small class="aide">' + esc(jeu.score.aide) + '</small>' : '')
           + '</label>';
+      }
+      if (champsResultat.length) {
+        html += (jeu.titreResultat ? '<h3 class="sous-titre">' + esc(jeu.titreResultat) + '</h3>' : '')
+          + '<div class="champs">' + champsResultat.map(function (c) { return rendreChamp(c, exts); }).join('') + '</div>';
       }
       html += '</fieldset>'
         + '<fieldset><legend>Notes</legend><textarea name="notes" rows="3">' + esc(partie.notes) + '</textarea></fieldset>'
@@ -203,14 +257,23 @@
 
       var form = document.getElementById('form-partie');
       form.addEventListener('change', function (e) {
+        if (e.target.value === '__autre__') { passerEnSaisieLibre(e.target); return; }
+        var champ = champParNom(e.target.name);
+        if (champ && champ.auto) { manuels[champ.id] = rempli(e.target.value); }
         lireFormulaire(form);
-        if (e.target.name === 'ext') { rendre(); return; }
+        if (e.target.name === 'ext' || declencheurs[e.target.name]) { rendre(); return; }
         if (e.target.name === 'score') { scoreManuel = rempli(partie.score); }
-        majScoreAuto(form);
+        majTout(form);
       });
       form.addEventListener('input', function (e) {
-        if (e.target.name === 'score') { scoreManuel = rempli(e.target.value); return; }
-        if (e.target.type === 'number') { lireFormulaire(form); majScoreAuto(form); }
+        if (e.target.name === 'score') {
+          scoreManuel = rempli(e.target.value);
+          lireFormulaire(form); majResultatAuto(form);
+          return;
+        }
+        var champ = champParNom(e.target.name);
+        if (champ && champ.auto) { manuels[champ.id] = rempli(e.target.value); }
+        if (e.target.type === 'number') { lireFormulaire(form); majTout(form); }
       });
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -222,12 +285,82 @@
       });
       var suppr = document.getElementById('suppr');
       if (suppr) { suppr.onclick = function () { supprimer(partie); }; }
+      jeu.champs.forEach(function (c) {
+        var composant = composantDe(c);
+        if (composant && form.elements['c_' + c.id]) {
+          composant.brancher(form, {
+            dejaJoues: function () { return valeursConnues(partie.jeu, c.id); },
+            toast: toast
+          });
+        }
+      });
+      majTout(form);
+    }
+
+    function majTout(form) {
+      jeu.champs.forEach(function (c) {
+        var composant = composantDe(c);
+        if (composant && form.elements['c_' + c.id]) { composant.maj(form); }
+      });
+      majAutos(form);
       majScoreAuto(form);
+      majResultatAuto(form);
+    }
+
+    /**
+     * Résultat déduit de la saisie (ex. Voidfall : score contre Influence du Néant).
+     * Il n'est appliqué que lorsque le verdict calculé change, pour qu'un choix
+     * manuel du résultat ne soit pas écrasé à chaque frappe.
+     */
+    function majResultatAuto(form) {
+      if (!jeu.resultatAuto) { return; }
+      var aide = document.getElementById('aide-resultat');
+      var r = jeu.resultatAuto(partie.config, partie.score);
+      if (!r) { aide.textContent = jeu.resultatAutoAttente || ''; dernierVerdict = null; return; }
+      aide.textContent = r.detail;
+      if (r.resultat && r.resultat !== dernierVerdict) {
+        dernierVerdict = r.resultat;
+        var radio = Array.prototype.filter.call(form.elements.resultat, function (x) { return x.value === r.resultat; })[0];
+        if (radio && !radio.checked) { radio.checked = true; partie.resultat = r.resultat; majScoreAuto(form); }
+      }
+    }
+
+    /** « Autre… » choisi dans un menu de suggestions : remplace le menu par un champ texte. */
+    function passerEnSaisieLibre(select) {
+      var input = document.createElement('input');
+      input.name = select.name;
+      input.placeholder = 'Saisir une valeur';
+      select.replaceWith(input);
+      input.focus();
+    }
+
+    function majAutos(form) {
+      jeu.champs.forEach(function (c) {
+        if (!c.auto || !form.elements['c_' + c.id]) { return; }
+        var aide = document.getElementById('aide-auto-' + c.id);
+        var r = c.auto(partie.config, partie);
+        if (!r) {
+          aide.textContent = c.autoAttente || 'Calcul automatique indisponible : complétez la configuration.';
+          return;
+        }
+        if (!manuels[c.id]) {
+          form.elements['c_' + c.id].value = r.valeur;
+          partie.config[c.id] = r.valeur;
+          aide.textContent = 'Calculé : ' + r.detail;
+        } else {
+          aide.innerHTML = 'Calcul automatique : ' + esc(r.valeur) + ' (' + esc(r.detail) + ') — <button type="button" class="lien">utiliser</button>';
+          aide.querySelector('button').onclick = function () {
+            manuels[c.id] = false; majTout(form);
+          };
+        }
+      });
     }
 
     function rendreChamp(c, exts) {
       var v = partie.config[c.id];
       var nom = 'c_' + c.id;
+      var composant = composantDe(c);
+      if (composant) { return composant.rendre(c, v, nom); }
       var aide = c.aide ? '<small class="aide">' + esc(c.aide) + '</small>' : '';
       var options = (c.options || []).filter(function (o) { return optionDisponible(o, exts); }).map(valeurOption);
       switch (c.type) {
@@ -237,10 +370,15 @@
             + options.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('')
             + '</select>' + aide + '</label>';
         case 'suggestion':
+          // Menu (options du catalogue + valeurs déjà saisies) avec « Autre… » pour une saisie libre.
           valeursConnues(partie.jeu, c.id).forEach(function (x) { if (options.indexOf(x) === -1) { options.push(x); } });
-          return '<label>' + esc(c.libelle) + '<input name="' + nom + '" list="dl_' + c.id + '" value="' + esc(v) + '">'
-            + '<datalist id="dl_' + c.id + '">' + options.map(function (o) { return '<option value="' + esc(o) + '">'; }).join('')
-            + '</datalist>' + aide + '</label>';
+          if (rempli(v) && options.indexOf(v) === -1) { options.push(v); }
+          if (!options.length) {
+            return '<label>' + esc(c.libelle) + '<input name="' + nom + '" value="' + esc(v) + '" placeholder="Saisir une valeur">' + aide + '</label>';
+          }
+          return '<label>' + esc(c.libelle) + '<select name="' + nom + '"><option value=""></option>'
+            + options.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('')
+            + '<option value="__autre__">Autre…</option></select>' + aide + '</label>';
         case 'multi':
           v = v || [];
           return '<div class="champ-multi"><span>' + esc(c.libelle) + '</span><div class="cases">'
@@ -248,9 +386,10 @@
               return '<label class="case"><input type="checkbox" name="' + nom + '" value="' + esc(o) + '"' + (v.indexOf(o) !== -1 ? ' checked' : '') + '> ' + esc(o) + '</label>';
             }).join('') + '</div>' + aide + '</div>';
         case 'nombre':
-          return '<label>' + esc(c.libelle) + '<input type="number" inputmode="numeric" name="' + nom + '"'
+          return '<label>' + esc(c.libelle) + '<input type="number" inputmode="numeric" name="' + nom + '"' + (c.step ? ' step="' + c.step + '"' : '')
             + (c.min !== undefined ? ' min="' + c.min + '"' : '') + (c.max !== undefined ? ' max="' + c.max + '"' : '')
-            + ' value="' + esc(v) + '">' + aide + '</label>';
+            + ' value="' + esc(v) + '">' + aide
+            + (c.auto ? '<small class="aide" id="aide-auto-' + c.id + '"></small>' : '') + '</label>';
         case 'case':
           return '<label class="case case-seule"><input type="checkbox" name="' + nom + '"' + (v ? ' checked' : '') + '> ' + esc(c.libelle) + aide + '</label>';
         default:
@@ -274,8 +413,11 @@
         if (c.type === 'multi') { var t = fd.getAll(nom); if (t.length) { config[c.id] = t; } return; }
         if (c.type === 'case') { if (fd.get(nom)) { config[c.id] = true; } return; }
         var val = (fd.get(nom) || '').trim();
-        if (val === '') { return; }
+        if (val === '' || val === '__autre__') { return; }
         config[c.id] = c.type === 'nombre' ? Number(val) : val;
+      });
+      jeu.champs.forEach(function (c) {
+        if (c.si && config[c.si.champ] !== c.si.valeur) { delete config[c.id]; }
       });
       partie.config = config;
     }
@@ -398,9 +540,10 @@
         var pj = parties.filter(function (p) { return p.jeu === j.id; });
         var b = bilan(j, pj);
         return '<li><a class="carte-jeu" href="#jeu/' + j.id + '" style="--teinte:' + j.couleur + '">'
-          + '<strong>' + esc(j.nom) + '</strong>'
+          + couverture(j, 'bandeau')
+          + '<span class="cj-corps"><strong>' + esc(j.nom) + '</strong>'
           + (j.extensions.length ? '<small>+ ' + esc(j.extensions.map(function (e) { return e.nom; }).join(', ')) + '</small>' : '')
-          + '<span class="cj-stats">' + (b.nb ? b.nb + ' partie' + (b.nb > 1 ? 's' : '') + ' · ' + pct(b.victoires, b.termines) + ' de victoires · ' + dateLisible(b.derniere) : 'Jamais joué') + '</span>'
+          + '<span class="cj-stats">' + (b.nb ? b.nb + ' partie' + (b.nb > 1 ? 's' : '') + ' · ' + pct(b.victoires, b.termines) + ' de victoires · ' + dateLisible(b.derniere) : 'Jamais joué') + '</span></span>'
           + '</a></li>';
       }).join('') + '</ul>';
   }
@@ -411,7 +554,7 @@
     if (!jeu) { location.hash = '#jeux'; return; }
     var parties = Stockage.toutes().filter(function (p) { return p.jeu === id; });
     var b = bilan(jeu, parties);
-    var html = '<h2 class="titre-vue" style="--teinte:' + jeu.couleur + '">' + esc(jeu.nom) + '</h2>'
+    var html = banniere(jeu, jeu.extensions.length ? '+ ' + jeu.extensions.map(function (e) { return e.nom; }).join(', ') : '')
       + '<p><a class="bouton" href="#nouvelle/' + id + '">+ Nouvelle partie</a></p>';
     if (!b.nb) { vue.innerHTML = html + '<p class="discret">Aucune partie pour l\'instant.</p>'; return; }
 
