@@ -82,6 +82,93 @@
   var SDA_VRAI_SOLO = 'Vrai solo (Frodon & Sam + 4)';
   var SDA_DEUX_MAINS = 'Deux mains (2 × 2 personnages)';
 
+  // Feuille de score (js/feuille.js) : la 1re colonne est la tienne, les suivantes les adversaires.
+  function scoreFeuille(def) {
+    return function (c) { return c[def.id] ? global.JDS_Feuille.totaux(def, c[def.id])[0] : null; };
+  }
+  // Victoire si ton total dépasse celui de chaque adversaire ; égalité : à départager à la main.
+  function verdictFeuille(def, departage) {
+    return function (c) {
+      if (!c[def.id]) { return null; }
+      var t = global.JDS_Feuille.totaux(def, c[def.id]);
+      var moi = t[0], autres = t.slice(1), meilleur = Math.max.apply(null, autres);
+      var detail = 'Toi ' + moi + ', ' + (autres.length > 1 ? 'rivaux ' + autres.join(' et ') : 'adversaire ' + autres[0]) + ' : ';
+      if (moi > meilleur) { return { resultat: 'Victoire', detail: detail + 'victoire.' }; }
+      if (moi < meilleur) { return { resultat: 'Défaite', detail: detail + 'défaite.' }; }
+      return { resultat: null, detail: detail + 'égalité, ' + departage };
+    };
+  }
+
+  // Anachrony — feuille de score solo (toi contre le Chronobot ou le Chronossus).
+  var ANACHRONY_FEUILLE = {
+    id: 'feuille', libelle: 'Feuille de score', type: 'feuille', section: 'resultat',
+    colonnes: [{ nom: 'Toi' }, { nom: 'Adversaire', champ: 'adversaire' }],
+    groupes: [
+      { titre: 'Points', sousTotal: 'Sous-total', lignes: [
+        { id: 'batiments', libelle: 'Bâtiments' },
+        { id: 'superprojets', libelle: 'Superprojets' },
+        { id: 'anomalies', libelle: 'Anomalies' },
+        { id: 'voyage', libelle: 'Voyage temporel' },
+        { id: 'moral', libelle: 'Moral' },
+        { id: 'percees', libelle: 'Percées' },
+        { id: 'jetons_pv', libelle: 'Jetons PV' },
+        { id: 'distorsion', libelle: 'Tuiles de distorsion (points retirés)', signe: -1 }
+      ] },
+      { titre: 'Conditions de fin de partie', sousTotal: 'Sous-total', lignes: [
+        { id: 'fin1', libelle: 'Condition 1' },
+        { id: 'fin2', libelle: 'Condition 2' },
+        { id: 'fin3', libelle: 'Condition 3' },
+        { id: 'fin4', libelle: 'Condition 4' },
+        { id: 'fin5', libelle: 'Condition 5' }
+      ] }
+    ]
+  };
+
+  // Dune Imperium : Insurrection — chefs (Insurrection + Lignée), pour toi comme pour les rivaux
+  var DUNE_CHEFS = [
+    // Insurrection (9 chefs)
+    'Muad\'Dib', 'Empereur Shaddam Corrino IV', 'Princesse Irulan', 'Dame Margot Fenring',
+    'Feyd-Rautha Harkonnen', 'Gurney Halleck', 'Dame Jessica', 'Dame Amber Metulli', 'Staban Tuek',
+    // Lignée (9 chefs, dont Kota Odax réservé au module Tech)
+    { v: 'Chani', ext: 'lignee' },
+    { v: 'Comte Hasimir Fenring', ext: 'lignee' },
+    { v: 'Duncan Idaho', ext: 'lignee' },
+    { v: 'Esmar Tuek', ext: 'lignee' },
+    { v: 'Gaius Helen Mohiam', ext: 'lignee' },
+    { v: 'Kota Odax of Ix', ext: 'lignee' },
+    { v: 'Liet Kynes', ext: 'lignee' },
+    { v: 'Piter De Vries', ext: 'lignee' },
+    { v: 'Steersman Y\'rkoon', ext: 'lignee' }
+  ];
+  // Feuille de score : une colonne pour toi, une par rival (voir js/feuille.js).
+  var DUNE_FEUILLE = {
+    id: 'feuille', libelle: 'Feuille de score', type: 'feuille', section: 'resultat',
+    colonnes: [{ nom: 'Toi' }, { nom: 'Rival 1', champ: 'rival1_chef' }, { nom: 'Rival 2', champ: 'rival2_chef' }],
+    groupes: [
+      { titre: 'Piste de score', sousTotal: 'Sous-total piste', lignes: [
+        { id: 'influence', libelle: 'Factions à 2 d\'Influence' },
+        { id: 'alliances', libelle: 'Alliances de faction' },
+        { id: 'epice', libelle: 'L\'Épice doit couler' },
+        { id: 'conflits', libelle: 'Récompenses de conflit' },
+        { id: 'icones', libelle: 'Icônes de bataille' },
+        { id: 'intrigues', libelle: 'Effets d\'Intrigue' },
+        { id: 'imperium', libelle: 'Effets de cartes Imperium' },
+        { id: 'autres', libelle: 'Autres' }
+      ] },
+      { titre: 'Rivaux uniquement', lignes: [
+        { id: 'depense', libelle: 'Dépense de ressources', colonnes: [1, 2] }
+      ] },
+      { titre: 'Fin de partie', sousTotal: 'Sous-total fin de partie', lignes: [
+        { id: 'icone_joker', libelle: 'Icône de bataille joker' },
+        { id: 'intrigues_fin', libelle: 'Intrigues de fin de partie' }
+      ] },
+      { titre: 'Informations', info: true, lignes: [
+        { id: 'maitre_armes', libelle: 'Maître d\'armes', type: 'case' },
+        { id: 'haut_conseil', libelle: 'Haut Conseil', type: 'case' }
+      ] }
+    ]
+  };
+
   // Voidfall — barème de l'Influence du Néant en fin de partie solo
   // (repris de voidfall/js/scoreService.js, BAREME, et scoreVueService.js pour les libellés).
   var VF_POSTES_NEANT = [
@@ -202,29 +289,22 @@
       nom: 'Dune Imperium : Insurrection',
       couleur: '#b9792f',
       extensions: [{ id: 'lignee', nom: 'Lignée' }],
-      score: { libelle: 'Points de victoire', sens: 'haut' },
+      score: {
+        libelle: 'Points de victoire', sens: 'haut',
+        auto: scoreFeuille(DUNE_FEUILLE)
+      },
       champs: [
-        { id: 'chef', libelle: 'Chef', type: 'suggestion', options: [
-          // Insurrection (9 chefs)
-          'Muad\'Dib', 'Empereur Shaddam Corrino IV', 'Princesse Irulan', 'Dame Margot Fenring',
-          'Feyd-Rautha Harkonnen', 'Gurney Halleck', 'Dame Jessica', 'Dame Amber Metulli', 'Staban Tuek',
-          // Lignée (9 chefs, dont Kota Odax réservé au module Tech)
-          { v: 'Chani', ext: 'lignee' },
-          { v: 'Comte Hasimir Fenring', ext: 'lignee' },
-          { v: 'Duncan Idaho', ext: 'lignee' },
-          { v: 'Esmar Tuek', ext: 'lignee' },
-          { v: 'Gaius Helen Mohiam', ext: 'lignee' },
-          { v: 'Kota Odax of Ix', ext: 'lignee' },
-          { v: 'Liet Kynes', ext: 'lignee' },
-          { v: 'Piter De Vries', ext: 'lignee' },
-          { v: 'Steersman Y\'rkoon', ext: 'lignee' }
-        ] },
+        { id: 'chef', libelle: 'Ton chef', type: 'suggestion', options: DUNE_CHEFS },
+        { id: 'rival1_chef', libelle: 'Rival 1', type: 'suggestion', options: DUNE_CHEFS },
+        { id: 'rival2_chef', libelle: 'Rival 2', type: 'suggestion', options: DUNE_CHEFS },
         { id: 'difficulte', libelle: 'Difficulté des rivaux', type: 'suggestion', options: [] },
-        { id: 'rival1', libelle: 'Score rival 1', type: 'nombre', min: 0 },
-        { id: 'rival2', libelle: 'Score rival 2', type: 'nombre', min: 0 },
-        { id: 'manches', libelle: 'Manches jouées', type: 'nombre', min: 1 }
+        { id: 'manches', libelle: 'Manches jouées', type: 'nombre', min: 1 },
+        DUNE_FEUILLE
       ],
-      stats: ['chef', 'difficulte']
+      titreResultat: 'Feuille de score',
+      resultatAuto: verdictFeuille(DUNE_FEUILLE, 'départage à l\'Épice, puis Solari, Eau, troupes en garnison.'),
+      resultatAutoAttente: 'Le résultat se déduit des totaux de la feuille de score.',
+      stats: ['chef', 'rival1_chef', 'rival2_chef', 'difficulte']
     },
 
     {
@@ -478,15 +558,20 @@
       nom: 'Anachrony',
       couleur: '#7a7f8e',
       extensions: [{ id: 'fracture-du-temps', nom: 'Fracture of Time' }],
-      score: { libelle: 'Points de victoire', sens: 'haut' },
+      score: { libelle: 'Points de victoire', sens: 'haut', auto: scoreFeuille(ANACHRONY_FEUILLE) },
       champs: [
+        { id: 'adversaire', libelle: 'Adversaire', type: 'liste', options: ['Chronobot', 'Chronossus'], defaut: 'Chronobot' },
         { id: 'voie', libelle: 'Voie', type: 'liste', options: ['Harmonie', 'Domination', 'Progrès', 'Salut'] },
         { id: 'chef', libelle: 'Chef', type: 'suggestion', options: [] },
         { id: 'face', libelle: 'Face du plateau', type: 'liste', options: ['A', 'B'] },
-        { id: 'chronobot', libelle: 'Difficulté du Chronobot', type: 'suggestion', options: [] },
-        { id: 'score_chronobot', libelle: 'Score du Chronobot', type: 'nombre', min: 0 }
+        // id historique « chronobot » conservé : vaut pour les deux adversaires.
+        { id: 'chronobot', libelle: 'Difficulté de l\'adversaire', type: 'suggestion', options: [] },
+        ANACHRONY_FEUILLE
       ],
-      stats: ['voie', 'chef', 'chronobot']
+      titreResultat: 'Feuille de score',
+      resultatAuto: verdictFeuille(ANACHRONY_FEUILLE, 'à départager selon les règles.'),
+      resultatAutoAttente: 'Le résultat se déduit des totaux de la feuille de score.',
+      stats: ['adversaire', 'voie', 'chef', 'chronobot']
     }
   ];
 

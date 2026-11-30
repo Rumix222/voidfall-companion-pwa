@@ -74,7 +74,7 @@
     var morceaux = [];
     jeu.champs.forEach(function (c) {
       var v = partie.config && partie.config[c.id];
-      if (!rempli(v) || c.type === 'nombre' || c.type === 'texte') { return; }
+      if (!rempli(v) || c.type === 'nombre' || c.type === 'texte' || c.type === 'feuille') { return; }
       if (c.type === 'case') { if (v) { morceaux.push(c.libelle); } return; }
       morceaux.push(Array.isArray(v) ? v.join(', ') : v);
     });
@@ -410,6 +410,12 @@
       jeu.champs.forEach(function (c) {
         if (!champDisponible(c, partie.extensions)) { return; }
         var nom = 'c_' + c.id;
+        var composant = composantDe(c);
+        if (composant && composant.lire) {
+          var lu = composant.lire(form, c, nom);
+          if (lu !== undefined) { config[c.id] = lu; }
+          return;
+        }
         if (c.type === 'multi') { var t = fd.getAll(nom); if (t.length) { config[c.id] = t; } return; }
         if (c.type === 'case') { if (fd.get(nom)) { config[c.id] = true; } return; }
         var val = (fd.get(nom) || '').trim();

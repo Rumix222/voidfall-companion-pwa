@@ -268,3 +268,19 @@ body.sans-ajout .bouton-ajout { display: none; }
   .actions .bouton { flex: 1; }
   .actions .bouton.danger { flex-basis: 100%; margin-right: 0; order: 3; }
 }
+
+/* ---------- feuille de score (js/feuille.js) ---------- */
+.feuille { grid-column: 1 / -1; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.feuille table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+.feuille th, .feuille td { padding: 4px; border-bottom: 1px solid var(--bord); }
+.feuille thead th { font-size: .8rem; font-weight: 600; color: var(--accent-2); text-align: center; vertical-align: bottom; overflow-wrap: break-word; }
+.feuille tbody th[scope=row], .feuille tfoot th { text-align: left; font-weight: 400; line-height: 1.25; padding-left: 0; }
+.feuille td { text-align: center; width: 22%; }
+.feuille .feuille-groupe th { padding-top: 14px; color: var(--discret); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; text-align: left; padding-left: 0; }
+/* Spécificité : doit battre .formulaire input:not(...):not(...) */
+.formulaire .feuille td input.feuille-nb { min-height: 40px; padding: 6px 4px; text-align: center; border-radius: 8px; }
+.feuille td input.feuille-case { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.feuille td.vide { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, .03) 6px 8px); }
+.feuille .feuille-sous-total th, .feuille .feuille-sous-total td { color: var(--discret); font-style: italic; font-variant-numeric: tabular-nums; }
+.feuille .feuille-total th, .feuille .feuille-total td { font-weight: 700; font-size: 1.05rem; border-bottom: 0; border-top: 2px solid var(--bord); padding-top: 8px; font-variant-numeric: tabular-nums; }
+.feuille .feuille-total td.meilleur { color: var(--ok); }
